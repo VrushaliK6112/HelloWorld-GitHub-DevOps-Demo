@@ -1,0 +1,33 @@
+
+name: Hello World .NET CD
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'Enter the successful CI Build ID (Run ID)'
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    name: Download and Run CI Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download CI build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: HelloWorldDemo-Build
+          path: ./publish/
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_id }}
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Run Hello World Application
+        run: dotnet ./publish/HelloWorldDemo.dll
