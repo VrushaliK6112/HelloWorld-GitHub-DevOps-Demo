@@ -12,17 +12,39 @@ on:
 
 jobs:
   build:
-    name: Build .NET Application
+    name: Build and Analyze .NET Application
     runs-on: ubuntu-latest
 
     steps:
       - name: Download repository code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET 11
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
 
+      - name: Install SonarScanner
+        run: |
+          dotnet tool install --global dotnet-sonarscanner
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Begin SonarQube Analysis
+        run: |
+          dotnet sonarscanner begin /k:"VrushaliK6112_HelloWorld-GitHub-DevOps-Demo" \
+            /o:"vrushalik6112" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.host.url="https://sonarcloud.io"
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
       - name: Build application
-        run: dotnet build HelloWorldDemo.csproj --configuration Release
+        run: dotnet build HelloWorldDemo.csproj --configuration Release --no-incremental
+
+      - name: Complete SonarQube Analysis
+        run: |
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
